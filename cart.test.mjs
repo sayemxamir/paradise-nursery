@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { configureStore } from '@reduxjs/toolkit';
+import { build } from 'esbuild';
+const { outputFiles } = await build({ entryPoints: ['CartSlice.jsx'], bundle: true, platform: 'node', format: 'esm', write: false });
+const { default: reducer, addItem, removeItem, updateQuantity, selectCartCount, selectCartTotal } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+test('Shopping cart add, duplicate, increment, decrement, remove and totals', () => {
+  const store = configureStore({ reducer: { cart: reducer } });
+  const a = { id: 1, name: 'Snake Plant', price: 18 };
+  const b = { id: 2, name: 'Spider Plant', price: 12 };
+  store.dispatch(addItem(a));
+  store.dispatch(addItem(a));
+  assert.equal(selectCartCount(store.getState()), 1);
+  store.dispatch(addItem(b));
+  assert.equal(selectCartTotal(store.getState()), 30);
+  store.dispatch(updateQuantity({ id: 1, quantity: 3 }));
+  assert.equal(selectCartCount(store.getState()), 4);
+  assert.equal(selectCartTotal(store.getState()), 66);
+  store.dispatch(updateQuantity({ id: 1, quantity: 2 }));
+  assert.equal(selectCartTotal(store.getState()), 48);
+  store.dispatch(removeItem(2));
+  assert.equal(selectCartCount(store.getState()), 2);
+  store.dispatch(updateQuantity({ id: 1, quantity: 0 }));
+  assert.equal(selectCartTotal(store.getState()), 0);
+  assert.equal(selectCartCount(store.getState()), 0);
+});
